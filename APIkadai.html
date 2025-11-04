@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ホットペッパー 店名検索プログラム</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        #search-results { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; }
+        .shop-card { border: 1px solid #eee; padding: 15px; margin-bottom: 10px; }
+        .shop-name { font-weight: bold; font-size: 1.1em; color: #d32f2f; }
+    </style>
+</head>
+<body>
+
+    <h1>ホットペッパー 店名キーワード検索</h1>
+
+    <label for="keyword">検索キーワード:</label>
+    <input type="text" id="keyword" value="オーガニック" placeholder="例: オーガニック">
+    <button onclick="searchShops()">検索開始</button>
+
+    <div id="search-results">
+        <p>キーワードを入力して「検索開始」ボタンを押してください。</p>
+    </div>
+
+    <script>
+        // ★★★ ここにあなたのAPIキーを貼り付けてください ★★★
+        const API_KEY = "de60d2da06411b8c";
+        
+        // 取得データの形式はJSONを指定します
+        const BASE_URL = `https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?key=${API_KEY}&format=json`;
+
+        /**
+         * 検索ボタンが押されたときに実行される関数
+         */
+        function searchShops() {
+            // 1. ユーザーの入力（キーワード）を取得
+            const keyword = document.getElementById('keyword').value;
+
+            // キーワードが空の場合は処理を終了
+            if (!keyword) {
+                alert("キーワードを入力してください。");
+                return;
+            }
+
+            // 2. APIリクエストURLを組み立てる
+            // keywordパラメータにユーザーの入力をセット
+            const searchUrl = `${BASE_URL}&keyword=${encodeURIComponent(keyword)}`;
+
+            // 結果表示エリアをクリアして、ローディングメッセージを表示
+            const resultsDiv = document.getElementById('search-results');
+            resultsDiv.innerHTML = '<p>検索中...</p>';
+
+            // 3. APIにリクエストを送信 (非同期通信/Fetch APIを使用)
+            fetch(searchUrl)
+                .then(response => {
+                    // サーバーからの応答をJSON形式で受け取る
+                    if (!response.ok) {
+                        throw new Error(`HTTP Error: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 4. 受け取ったデータを処理・表示
+                    displayResults(data);
+                })
+                .catch(error => {
+                    // エラー発生時の処理
+                    console.error('APIリクエストエラー:', error);
+                    resultsDiv.innerHTML = `<p style="color: red;">検索中にエラーが発生しました。APIキーや通信状況を確認してください。</p>`;
+                });
+        }
+
+        /**
+         * 取得したJSONデータをHTMLに表示する関数
+         */
+        function displayResults(json) {
+            const resultsDiv = document.getElementById('search-results');
+            // resultsタグ内のshopの配列を取得
+            const shops = json.results.shop;
+            const available = json.results.results_available;
+
+            resultsDiv.innerHTML = `<h2>検索結果: ${available}件</h2>`;
+
+            if (available === 0) {
+                resultsDiv.innerHTML += '<p>一致する店舗は見つかりませんでした。</p>';
+                return;
+            }
+
+            // 5. 各店舗の情報を繰り返し処理してHTMLを生成
+            shops.forEach(shop => {
+                // 店名、住所、ジャンル、URLを取り出す
+                const name = shop.name;
+                const address = shop.address;
+                // ジャンルはgenreタグのnameタグの中にある
+                const genre = shop.genre.name;
+                const url = shop.urls.pc;
+
+                const shopCard = `
+                    <div class="shop-card">
+                        <div class="shop-name">${name}</div>
+                        <p><strong>ジャンル:</strong> ${genre}</p>
+                        <p><strong>住所:</strong> ${address}</p>
+                        <p><a href="${url}" target="_blank">ホットペッパーで詳細を見る</a></p>
+                    </div>
+                `;
+                resultsDiv.innerHTML += shopCard;
+            });
+        }
+    </script>
+
+</body>
+</html>
