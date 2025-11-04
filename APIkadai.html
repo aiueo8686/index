@@ -6,8 +6,18 @@
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; }
         #search-results { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; }
-        .shop-card { border: 1px solid #eee; padding: 15px; margin-bottom: 10px; }
-        .shop-name { font-weight: bold; font-size: 1.1em; color: #d32f2f; }
+        .shop-card { 
+            border: 1px solid #eee; 
+            padding: 15px; 
+            margin-bottom: 10px; 
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.05); /* 見栄えのための影 */
+        }
+        .shop-name { 
+            font-weight: bold; 
+            font-size: 1.2em; 
+            color: #d32f2f; 
+            margin-bottom: 5px;
+        }
     </style>
 </head>
 <body>
@@ -15,7 +25,7 @@
     <h1>ホットペッパー 店名キーワード検索</h1>
 
     <label for="keyword">検索キーワード:</label>
-    <input type="text" id="keyword" value="オーガニック" placeholder="例: オーガニック">
+    <input type="text" id="keyword" value="オーガニック" placeholder="例: ランチ or 新宿">
     <button onclick="searchShops()">検索開始</button>
 
     <div id="search-results">
@@ -23,10 +33,10 @@
     </div>
 
     <script>
-        // ★★★ ここにあなたのAPIキーを貼り付けてください ★★★
+        // ★★★ ここにあなたのAPIキーを貼り付けてください (de60d2da06411b8c) ★★★
         const API_KEY = "de60d2da06411b8c";
         
-        // 取得データの形式はJSONを指定します
+        // 取得データの形式はJSONを指定
         const BASE_URL = `https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?key=${API_KEY}&format=json`;
 
         /**
@@ -54,45 +64,63 @@
             fetch(searchUrl)
                 .then(response => {
                     // サーバーからの応答をJSON形式で受け取る
+                    console.log("ステップA: レスポンスがサーバーから返ってきました。"); 
                     if (!response.ok) {
+                        // 200以外のステータスコードの場合、エラーを投げる
                         throw new Error(`HTTP Error: ${response.status}`);
                     }
                     return response.json();
                 })
                 .then(data => {
+                    console.log("ステップB: JSONデータに変換できました。データ:", data); 
                     // 4. 受け取ったデータを処理・表示
                     displayResults(data);
                 })
                 .catch(error => {
                     // エラー発生時の処理
-                    console.error('APIリクエストエラー:', error);
-                    resultsDiv.innerHTML = `<p style="color: red;">検索中にエラーが発生しました。APIキーや通信状況を確認してください。</p>`;
+                    console.error('APIリクエストエラー (catch):', error);
+                    resultsDiv.innerHTML = `<p style="color: red;">検索中にエラーが発生しました。APIキーや通信状況を確認してください。<br>エラー詳細: ${error.message}</p>`;
                 });
         }
 
         /**
          * 取得したJSONデータをHTMLに表示する関数
+         * JSONデータの構造が単一オブジェクト（1件のみ）でも対応できるように強化
          */
         function displayResults(json) {
+            console.log("ステップC: displayResults 関数が開始されました。");
+            
             const resultsDiv = document.getElementById('search-results');
-            // resultsタグ内のshopの配列を取得
-            const shops = json.results.shop;
+            
+            // results_availableとshopの有無を確認
             const available = json.results.results_available;
+            const shops = json.results.shop; // shopデータが取れているか
+
+            console.log(`ステップD: 取得件数は ${available} 件です。`);
+            console.log("ステップE: shops変数の内容:", shops);
 
             resultsDiv.innerHTML = `<h2>検索結果: ${available}件</h2>`;
 
-            if (available === 0) {
+            // 検索結果が0件の場合、または shop データ自体がない場合は処理を終了
+            if (available === 0 || !shops) {
                 resultsDiv.innerHTML += '<p>一致する店舗は見つかりませんでした。</p>';
                 return;
             }
+            
+            // 検索結果が1件のみの場合、JSONのshopが配列ではなく単一オブジェクトになるため、配列に変換
+            const shopList = Array.isArray(shops) ? shops : [shops];
 
             // 5. 各店舗の情報を繰り返し処理してHTMLを生成
-            shops.forEach(shop => {
-                // 店名、住所、ジャンル、URLを取り出す
+            shopList.forEach(shop => {
+                console.log(`ステップF: 処理中の店舗名: ${shop.name}`); 
+
+                // 店名、住所、URLを取り出す
                 const name = shop.name;
                 const address = shop.address;
-                // ジャンルはgenreタグのnameタグの中にある
-                const genre = shop.genre.name;
+                
+                // ジャンル情報がない場合もエラーにならないように防御的にアクセス
+                const genre = shop.genre && shop.genre.name ? shop.genre.name : "不明"; 
+                
                 const url = shop.urls.pc;
 
                 const shopCard = `
@@ -105,8 +133,9 @@
                 `;
                 resultsDiv.innerHTML += shopCard;
             });
+            
+            console.log("ステップG: すべての処理が完了しました。"); 
         }
     </script>
-
 </body>
 </html>
